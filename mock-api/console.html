@@ -1,0 +1,253 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>H8Mart Console</title>
+<style>
+:root{--navy:#1C4587;--orange:#F06634;--bg:#f4f6fb;--card:#fff;--ink:#16213a;--mute:#5b6783;--line:#dbe1ee;--ok:#1a7f4b;--bad:#c0392b;--warn:#b7791f;--code:#eef2fa}
+:root[data-theme=dark]{--bg:#0e1526;--card:#16213a;--ink:#e8edf8;--mute:#9aa7c4;--line:#2a3858;--ok:#4cc38a;--bad:#ff7b6b;--warn:#f0b44c;--code:#0e1526}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0e1526;--card:#16213a;--ink:#e8edf8;--mute:#9aa7c4;--line:#2a3858;--ok:#4cc38a;--bad:#ff7b6b;--warn:#f0b44c;--code:#0e1526}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 Inter,system-ui,-apple-system,"Segoe UI",sans-serif}
+header{background:var(--navy);color:#fff;padding:12px 20px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+header h1{font-size:18px;margin:0}header h1 span{color:var(--orange)}
+header .sp{flex:1}
+header small{opacity:.8}
+button,select,input,textarea{font:inherit;color:inherit}
+button{background:var(--orange);color:#fff;border:0;border-radius:6px;padding:6px 12px;cursor:pointer;font-weight:600}
+button.sec{background:transparent;border:1px solid currentColor}
+header button.sec{color:#fff}
+button:disabled{opacity:.5;cursor:wait}
+nav{display:flex;gap:2px;padding:10px 20px 0;flex-wrap:wrap;border-bottom:1px solid var(--line)}
+nav a{padding:8px 12px;border-radius:8px 8px 0 0;cursor:pointer;color:var(--mute);font-weight:600;border:1px solid transparent;border-bottom:0}
+nav a.on{background:var(--card);color:var(--navy);border-color:var(--line);position:relative;top:1px}
+:root[data-theme=dark] nav a.on{color:#fff}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) nav a.on{color:#fff}}
+nav .n{background:var(--orange);color:#fff;border-radius:10px;font-size:11px;padding:1px 6px;margin-left:4px}
+main{padding:16px 20px 40px;max-width:1500px;margin:0 auto}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px;margin-bottom:14px}
+.card h2{margin:0 0 4px;font-size:15px;color:var(--navy)}
+:root[data-theme=dark] .card h2{color:#8fb3ff}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .card h2{color:#8fb3ff}}
+.hint{color:var(--mute);font-size:12.5px;margin:0 0 10px}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th,td{text-align:left;padding:5px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--mute);font-weight:600;white-space:nowrap;position:sticky;top:0;background:var(--card)}
+td.num{text-align:right;font-variant-numeric:tabular-nums}
+.scroll{max-height:520px;overflow:auto}
+.pill{display:inline-block;padding:1px 8px;border-radius:10px;font-size:12px;font-weight:600;background:var(--code);border:1px solid var(--line)}
+.pill.ok{color:var(--ok)}.pill.bad{color:var(--bad)}.pill.warn{color:var(--warn)}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:10px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:14px}
+.grid.g2{grid-template-columns:repeat(auto-fit,minmax(560px,1fr))}
+td{word-break:break-word}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:14px}
+.kpi{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--navy);border-radius:8px;padding:8px 12px}
+.kpi b{font-size:22px;display:block}.kpi span{color:var(--mute);font-size:12px}
+input[type=text],input[type=password],select,textarea{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:6px 8px}
+textarea{width:100%;font:12.5px/1.4 "JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;background:var(--code)}
+pre,code{font-family:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;font-size:12.5px}
+pre{background:var(--code);border:1px solid var(--line);border-radius:6px;padding:8px;overflow:auto;max-height:340px;margin:6px 0 0;white-space:pre-wrap;word-break:break-word}
+label{display:block;font-weight:600;font-size:12.5px;margin:8px 0 3px}
+.fx{display:flex;gap:6px;align-items:center;padding:4px 0;border-bottom:1px dashed var(--line)}
+.fx code{flex:1}
+.err{color:var(--bad);font-weight:600}
+.chat{display:flex;flex-direction:column;gap:8px;max-height:460px;overflow:auto;padding:4px}
+.msg{max-width:78%;padding:8px 12px;border-radius:12px;white-space:pre-wrap}
+.msg.q{align-self:flex-end;background:var(--navy);color:#fff}
+.msg.a{align-self:flex-start;background:var(--code);border:1px solid var(--line)}
+.msg small{display:block;color:var(--mute);margin-top:4px}
+.msg.q small{color:#cdd8f0}
+.note{border-left:4px solid var(--orange);padding:6px 10px;background:var(--code);border-radius:4px;font-size:12.5px;margin-bottom:10px}
+footer{text-align:center;color:var(--mute);font-size:12px;padding:10px}
+</style>
+</head>
+<body>
+<header>
+  <h1>H8Mart <span>Console</span></h1>
+  <small>Panel kecil untuk melihat state H8Mart dan memicu event ke n8n kalian.</small>
+  <span class="sp"></span>
+  <small id="last">belum dimuat</small>
+  <label style="display:flex;gap:4px;align-items:center;margin:0;font-weight:400"><input type="checkbox" id="auto" checked> auto-refresh 5 dtk</label>
+  <button id="refresh" class="sec">Refresh</button>
+  <button id="theme" class="sec" title="Ganti terang/gelap">Tema</button>
+</header>
+<nav id="tabs"></nav>
+<main id="view"></main>
+<footer>Hanya baca untuk database (role <code>mcp_reader</code> lewat PostgREST). Event dikirim dari server console ke n8n, tidak disimpan.</footer>
+
+<script>
+const $ = (s, r = document) => r.querySelector(s);
+const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const LS = { get(k, d) { try { const v = localStorage.getItem(k); return v === null ? d : v; } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
+const rp = (n) => 'Rp' + Number(n).toLocaleString('id-ID');
+const tm = (s) => s ? new Date(s).toLocaleString('id-ID', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false }) : '';
+const api = async (p, opt) => { const r = await fetch('/console/api' + p, opt); const t = await r.text(); let j; try { j = JSON.parse(t); } catch (e) { j = { error: t.slice(0, 200) }; } if (!r.ok && !j.error) j.error = 'HTTP ' + r.status; return j; };
+
+// ---------- Settings (localStorage browser ini saja)
+const DEF = { baseUrl: '', mode: 'prod', pOrder: 'order-created', pLate: 'delivery-late', pFailed: 'order-failed', pAsk: 'asisten-merchant', hName: 'X-H8Mart-Token', hValue: '' };
+const settings = () => { try { return { ...DEF, ...JSON.parse(LS.get('h8mart-console', '{}')) }; } catch (e) { return { ...DEF }; } };
+const saveSettings = (s) => LS.set('h8mart-console', JSON.stringify(s));
+
+// ---------- State
+let cfg = { defaultN8nUrl: 'http://n8n:5678' }, data = {}, mock = null, merchants = [], merchant = LS.get('h8mart-merchant', 'M001'), tab = LS.get('h8mart-tab', 'order'), busy = false;
+const TABS = [['order', 'Order', 'orders'], ['stock', 'Stok'], ['comp', 'Kompensasi', 'compensations'], ['refund', 'Refund', 'refunds'], ['dlq', 'Dead-letter', 'dead_letter'], ['ticket', 'Tiket CS', 'tickets'], ['sync', 'Sync', 'sync_runs'], ['mock', 'Mock API'], ['fire', 'Picu Event'], ['chat', 'Tanya Merchant'], ['set', 'Settings']];
+const pill = (v) => { const ok = ['delivered', 'captured', 'issued', 'refunded', 'closed', 'approved', 'replayed', 'succeeded'], bad = ['failed', 'cancelled', 'rejected', 'open', 'unpaid', 'discarded'], warn = ['pending', 'pending_approval', 'active']; return `<span class="pill ${ok.includes(v) ? 'ok' : bad.includes(v) ? 'bad' : warn.includes(v) ? 'warn' : ''}">${esc(v)}</span>`; };
+
+function table(cols, rows, empty) {
+  if (!rows || !rows.length) return `<p class="hint">${esc(empty || 'Belum ada data.')}</p>`;
+  return `<div class="scroll"><table><thead><tr>${cols.map((c) => `<th>${esc(c[0])}</th>`).join('')}</tr></thead><tbody>${rows.map((r) => `<tr>${cols.map((c) => { const v = c[1](r); return `<td${c[2] ? ' class="num"' : ''}>${v}</td>`; }).join('')}</tr>`).join('')}</tbody></table></div>`;
+}
+const T = {
+  order: (d) => table([['order_id', (r) => `<code>${esc(r.order_id)}</code>`], ['dibuat', (r) => tm(r.created_at)], ['merchant', (r) => esc(r.merchant_id)], ['customer', (r) => esc(r.customer_id)], ['status', (r) => pill(r.status)], ['payment', (r) => pill(r.payment_status)], ['total', (r) => rp(r.total_amount), 1], ['alasan batal', (r) => esc(r.cancel_reason)]], d.rows, 'Belum ada order.'),
+  comp: (d) => table([['id', (r) => r.comp_id], ['order_id', (r) => `<code>${esc(r.order_id)}</code>`], ['jenis', (r) => esc(r.kind)], ['nominal', (r) => rp(r.amount), 1], ['status', (r) => pill(r.status)], ['payment_ref', (r) => esc(r.payment_ref)], ['catatan', (r) => esc(r.note)], ['dibuat', (r) => tm(r.created_at)]], d.rows, 'Belum ada voucher. Kirim event delivery.late dari tab Picu Event.'),
+  refund: (d) => table([['id', (r) => r.action_id], ['order_id', (r) => `<code>${esc(r.order_id)}</code>`], ['nominal', (r) => rp(r.amount), 1], ['status', (r) => pill(r.status)], ['disetujui oleh', (r) => esc(r.approved_by)], ['payment_ref', (r) => esc(r.payment_ref)], ['catatan', (r) => esc(r.note)], ['update', (r) => tm(r.updated_at)]], d.rows, 'Belum ada aksi refund. Kirim event order.failed dari tab Picu Event.'),
+  dlq: (d) => table([['id', (r) => r.id], ['workflow', (r) => esc(r.workflow)], ['node', (r) => esc(r.node)], ['business key', (r) => `<code>${esc(r.business_key)}</code>`], ['error', (r) => esc(r.error_message)], ['percobaan', (r) => r.attempts, 1], ['status', (r) => pill(r.status)], ['dibuat', (r) => tm(r.created_at)]], d.rows, 'Dead-letter kosong (bagus, atau belum ada yang gagal).'),
+  ticket: (d) => table([['id', (r) => r.ticket_id], ['merchant', (r) => esc(r.merchant_id)], ['channel', (r) => esc(r.channel)], ['pertanyaan', (r) => esc(r.question)], ['alasan eskalasi', (r) => esc(r.reason)], ['status', (r) => pill(r.status)], ['dibuat', (r) => tm(r.created_at)]], d.rows, 'Belum ada tiket CS.'),
+  sync: (d) => table([['run', (r) => r.run_id], ['waktu', (r) => tm(r.run_at)], ['merchant ok', (r) => `${r.merchants_ok}/${r.merchants_total}`], ['baris', (r) => r.rows_synced, 1], ['stok habis baru', (r) => r.new_stockouts, 1], ['durasi (ms)', (r) => r.duration_ms ?? '', 1]], d.rows, 'Belum ada sync run. Jalankan sinkron stok di WF1.'),
+};
+
+function renderTabs() {
+  $('#tabs').innerHTML = TABS.map(([k, label, ds]) => { const n = ds && data[ds] && data[ds].total != null ? `<span class="n">${data[ds].total}</span>` : ''; return `<a data-k="${k}" class="${k === tab ? 'on' : ''}">${esc(label)}${n}</a>`; }).join('');
+  document.querySelectorAll('#tabs a').forEach((a) => a.onclick = () => { tab = a.dataset.k; LS.set('h8mart-tab', tab); renderTabs(); render(); });
+}
+const errBox = (d) => d && d.error ? `<p class="err">${esc(d.error)}${d.hint ? ' : ' + esc(d.hint) : ''}</p>` : '';
+
+function render() {
+  const v = $('#view');
+  if (tab === 'set') return renderSettings(v);
+  if (tab === 'fire') return renderFire(v);
+  if (tab === 'chat') return renderChat(v);
+  if (tab === 'stock') {
+    const d = data.stock || {};
+    const rows = (d.rows || []).slice().sort((a, b) => (a.qty - b.qty));
+    const zero = rows.filter((r) => r.qty === 0).length;
+    v.innerHTML = `<div class="card"><h2>Stok per merchant</h2><p class="hint">Dari <code>core.merchant_stock</code>, diisi sinkron stok WF1 (urut dari yang paling sedikit).</p>
+      <div class="row"><label style="margin:0">Merchant</label><select id="msel">${merchants.map((m) => `<option value="${esc(m.merchant_id)}" ${m.merchant_id === merchant ? 'selected' : ''}>${esc(m.merchant_id)} · ${esc(m.name)}</option>`).join('')}</select>
+      <span class="pill">${rows.length} produk</span><span class="pill ${zero ? 'bad' : ''}">${zero} habis</span></div>${errBox(d)}
+      ${table([['SKU', (r) => `<code>${esc(r.products && r.products.sku)}</code>`], ['produk', (r) => esc(r.products && r.products.name)], ['kategori', (r) => esc(r.products && r.products.category)], ['qty', (r) => r.qty === 0 ? `<span class="pill bad">0</span>` : r.qty, 1], ['disinkron', (r) => tm(r.synced_at)]], rows, 'Belum ada stok untuk merchant ini (sinkron stok belum jalan, atau merchant ini tidak membawa produk).')}</div>`;
+    $('#msel').onchange = (e) => { merchant = e.target.value; LS.set('h8mart-merchant', merchant); e.target.blur(); refresh(); };
+    return;
+  }
+  if (tab === 'mock') return renderMock(v);
+  const ds = TABS.find((t) => t[0] === tab)[2], d = data[ds] || { rows: [] }, name = TABS.find((t) => t[0] === tab)[1];
+  const kp = tab === 'order' ? orderKpi(d.rows || []) : '';
+  v.innerHTML = `${kp}<div class="card"><h2>${esc(name)}</h2><p class="hint">${d.total != null ? `${d.total} baris di database, menampilkan terbaru.` : ''} Hanya baca.</p>${errBox(d)}${d.rows ? T[tab](d) : ''}</div>`;
+}
+function orderKpi(rows) {
+  const c = (s) => rows.filter((r) => r.status === s).length;
+  return `<div class="kpis"><div class="kpi"><b>${(data.orders && data.orders.total) ?? '-'}</b><span>total order di DB</span></div><div class="kpi"><b>${c('active')}</b><span>active (30 terbaru)</span></div><div class="kpi"><b>${c('delivered')}</b><span>delivered</span></div><div class="kpi"><b>${c('cancelled') + c('failed')}</b><span>cancelled/failed</span></div></div>`;
+}
+function renderMock(v) {
+  const m = mock;
+  if (!m) { v.innerHTML = '<div class="card"><p class="hint">Memuat state mock API...</p></div>'; return; }
+  const sc = Object.entries(m.stock_api.calls).sort();
+  v.innerHTML = `<div class="kpis"><div class="kpi"><b>${m.payments.calls}</b><span>panggilan Payment API</span></div><div class="kpi"><b>${m.payments.refunds_count}</b><span>refund tercatat</span></div><div class="kpi"><b>${m.payments.vouchers_count}</b><span>voucher tercatat</span></div><div class="kpi"><b>${m.notifications.count}</b><span>notifikasi diterima</span></div></div>
+  <div class="grid g2">
+  <div class="card"><h2>Payment API: refund</h2><p class="hint">State in-memory, hilang bila mock-api restart.${m.payments.fail_next ? ` <b class="err">fail-next aktif: ${m.payments.fail_next}</b>` : ''}</p>${table([['refund_id', (r) => esc(r.refund_id)], ['order_id', (r) => `<code>${esc(r.order_id)}</code>`], ['nominal', (r) => rp(r.amount), 1], ['replayed', (r) => String(r.replayed)], ['Idempotency-Key', (r) => `<code>${esc(r.idempotency_key)}</code>`]], m.payments.refunds, 'Belum ada refund masuk.')}</div>
+  <div class="card"><h2>Payment API: voucher</h2><p class="hint">Panggilan ulang dengan key yang sama dijawab <code>replayed: true</code>.</p>${table([['voucher_id', (r) => esc(r.voucher_id)], ['order_id', (r) => `<code>${esc(r.order_id)}</code>`], ['nominal', (r) => rp(r.amount), 1], ['Idempotency-Key', (r) => `<code>${esc(r.idempotency_key)}</code>`]], m.payments.vouchers, 'Belum ada voucher masuk.')}</div>
+  <div class="card"><h2>Notification API</h2><p class="hint">30 pesan terbaru (alert, digest, approval).${m.notifications.delay_notify_ms ? ` <b class="err">delay ${m.notifications.delay_notify_ms} ms</b>` : ''}</p>${table([['#', (r) => r.id], ['channel', (r) => esc(r.channel)], ['judul', (r) => esc(r.title)], ['teks', (r) => esc(r.text)], ['waktu', (r) => tm(r.received_at)]], m.notifications.messages, 'Belum ada notifikasi.')}</div>
+  <div class="card"><h2>Merchant Stock API</h2><p class="hint">Jumlah request stok per merchant. Outage: <b>${m.stock_api.stock_outage ? 'AKTIF (200 tanpa item)' : 'mati'}</b> · latensi M007: ${m.stock_api.m007_delay_ms} ms.</p>${table([['merchant', (r) => esc(r[0])], ['request', (r) => r[1], 1]], sc, 'Belum ada request stok. Jalankan sinkron stok WF1.')}
+  <p class="hint" style="margin-top:10px">Override stok: ${m.stock_api.overrides.map((o) => `<code>${esc(o.key)}=${o.qty}</code>`).join(' ') || '-'} (format merchant:produk)</p></div></div>`;
+}
+
+// ---------- Picu Event
+let fixtures = [], lastFire = null, openFx = null;
+async function loadFixtures() { if (!fixtures.length) { const r = await api('/fixtures'); fixtures = r.fixtures || []; } }
+const targetOf = (kind, s) => ({ 'order.created': s.pOrder, 'delivery.late': s.pLate, 'order.failed': s.pFailed, asisten: s.pAsk }[kind]);
+async function sendFire(kind, bodyText, extra = {}) {
+  const s = settings();
+  let body = bodyText; try { JSON.parse(bodyText); } catch (e) { return { status: 0, statusText: 'JSON tidak valid', body: 'Isi body bukan JSON yang valid: ' + e.message }; }
+  const path = extra.path || targetOf(kind, s);
+  return api('/fire', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ baseUrl: s.baseUrl || cfg.defaultN8nUrl, path, mode: s.mode === 'test' ? 'test' : 'prod', headerName: s.hName, headerValue: s.hValue, body }) });
+}
+function fireResult(r) {
+  if (!r) return '<p class="hint">Belum ada request dikirim.</p>';
+  const cls = r.status >= 200 && r.status < 300 ? 'ok' : 'bad'; let pretty = r.body; try { pretty = JSON.stringify(JSON.parse(r.body), null, 2); } catch (e) {}
+  return `<div class="row"><span class="pill ${cls}">HTTP ${r.status} ${esc(r.statusText)}</span><span class="pill">${r.ms ?? 0} ms</span><code>${esc(r.target || '')}</code></div>${r.hint ? `<p class="err">${esc(r.hint)}</p>` : ''}<pre>${esc(pretty)}</pre>`;
+}
+async function renderFire(v) {
+  await loadFixtures();
+  const s = settings();
+  const groups = ['order.created', 'delivery.late', 'order.failed'];
+  v.innerHTML = `<div class="note">Request dikirim dari server console ke <code>${esc(s.baseUrl || cfg.defaultN8nUrl)}/${s.mode === 'test' ? 'webhook-test' : 'webhook'}/&lt;path&gt;</code>. Isi path dan token di tab Settings. Mode <b>test</b> butuh workflow sedang <b>Execute workflow</b> (menunggu satu event).</div>
+  <div class="grid"><div>${groups.map((g) => `<div class="card"><h2>${esc(g)}</h2><p class="hint">Path: <code>/${esc(targetOf(g, s))}</code></p>${fixtures.filter((f) => f.kind === g).map((f) => `<div class="fx"><code>${esc(f.name)}</code><button class="sec" style="color:var(--navy)" data-edit="${esc(f.name)}">Lihat</button><button data-send="${esc(f.name)}" data-kind="${esc(g)}">Kirim</button></div>`).join('') || '<p class="hint">Tidak ada fixture.</p>'}</div>`).join('')}</div>
+  <div><div class="card"><h2>Body event</h2><p class="hint" id="fxname">Pilih "Lihat" pada sebuah fixture, ubah bila perlu (mis. <code>order_id</code> baru), lalu Kirim.</p>
+  <textarea id="body" rows="9" spellcheck="false">${esc(openFx ? openFx.text : '')}</textarea>
+  <div class="row" style="margin-top:8px"><select id="kindsel">${groups.map((g) => `<option ${openFx && openFx.kind === g ? 'selected' : ''}>${esc(g)}</option>`).join('')}</select><button id="newid" class="sec" style="color:var(--navy)" title="Ganti order_id di body dengan ID baru (untuk order.created)">order_id baru</button><button id="sendbody">Kirim body ini</button></div><p class="hint" style="margin:8px 0 0">Fixture memakai <code>order_id</code> tetap, jadi kirim kedua kali tidak menambah baris (idempotent). Untuk order baru, klik <b>order_id baru</b>. <code>delivery.late</code> dan <code>order.failed</code> hanya berlaku untuk order yang ada di tab Order.</p></div>
+  <div class="card"><h2>Balasan n8n</h2><div id="res">${fireResult(lastFire)}</div></div></div></div>`;
+  const out = async (kind, text, btn) => { btn.disabled = true; $('#res').innerHTML = '<p class="hint">Mengirim... (workflow dengan AI bisa lebih dari 10 detik)</p>'; lastFire = await sendFire(kind, text); $('#res').innerHTML = fireResult(lastFire); btn.disabled = false; refresh(true); };
+  v.querySelectorAll('[data-edit]').forEach((b) => b.onclick = async () => { const f = fixtures.find((x) => x.name === b.dataset.edit); const t = await (await fetch('/console/api/fixtures/' + f.name)).text(); openFx = { kind: f.kind, text: t }; $('#body').value = t; $('#kindsel').value = f.kind; $('#fxname').textContent = 'fixture: ' + f.name; });
+  v.querySelectorAll('[data-send]').forEach((b) => b.onclick = async () => { const t = await (await fetch('/console/api/fixtures/' + b.dataset.send)).text(); $('#body').value = t; $('#fxname').textContent = 'fixture: ' + b.dataset.send; out(b.dataset.kind, t, b); });
+  $('#newid').onclick = () => { try { const j = JSON.parse($('#body').value); j.order_id = 'HM-CON-' + String(Date.now()).slice(-6); $('#body').value = JSON.stringify(j, null, 2); } catch (e) { $('#body').value = '// body bukan JSON valid'; } };
+  $('#sendbody').onclick = (e) => out($('#kindsel').value, $('#body').value, e.target);
+}
+
+// ---------- Chat merchant (WF3)
+let chatLog = [], devset = null;
+async function renderChat(v) {
+  const s = settings();
+  if (!devset) { try { devset = JSON.parse(await (await fetch('/console/api/fixtures/dev-set-asisten')).text()); } catch (e) { devset = []; } }
+  v.innerHTML = `<div class="card"><h2>Tanya sebagai merchant</h2><p class="hint">Kirim pertanyaan ke webhook asisten (<code>/${esc(s.pAsk)}</code>). Merchant dipilih di sini, bukan dari teks pertanyaan, sama seperti kontrak WF3.</p>
+  <div class="row"><select id="cm">${merchants.map((m) => `<option value="${esc(m.merchant_id)}" ${m.merchant_id === merchant ? 'selected' : ''}>${esc(m.merchant_id)} · ${esc(m.name)}</option>`).join('')}</select>
+  <select id="dev"><option value="">Pertanyaan dari dev set...</option>${devset.map((d, i) => `<option value="${i}">${esc(d.id)} · ${esc(d.merchant_id)} · ${esc(d.question.slice(0, 60))}</option>`).join('')}</select></div>
+  <div class="chat" id="log">${chatLog.length ? chatLog.map((m) => m.html).join('') : '<p class="hint">Belum ada percakapan.</p>'}</div>
+  <div class="row" style="margin-top:10px"><input type="text" id="q" style="flex:1;min-width:240px" placeholder="Mis. Berapa order yang masuk kemarin?"><button id="ask">Kirim</button></div></div>`;
+  $('#cm').onchange = (e) => { merchant = e.target.value; LS.set('h8mart-merchant', merchant); };
+  $('#dev').onchange = (e) => { const d = devset[e.target.value]; if (d) { $('#cm').value = d.merchant_id; merchant = d.merchant_id; $('#q').value = d.question; } };
+  const lg = $('#log'); lg.scrollTop = lg.scrollHeight;
+  const go = async () => {
+    const q = $('#q').value.trim(); if (!q) return; const mid = $('#cm').value;
+    chatLog.push({ html: `<div class="msg q">${esc(q)}<small>${esc(mid)}</small></div>` }); $('#q').value = ''; $('#ask').disabled = true;
+    renderChat(v); const t0 = Date.now();
+    const r = await sendFire('asisten', JSON.stringify({ merchant_id: mid, question: q }));
+    let j = null; try { j = JSON.parse(r.body); } catch (e) {}
+    let html;
+    if (j && typeof j === 'object' && 'jawaban' in j) html = `<div class="msg a">${esc(j.jawaban)}<small><span class="pill ${j.status === 'dijawab' ? 'ok' : 'warn'}">${esc(j.status)}</span> confidence ${esc(j.confidence)} · data: ${esc((j.data_dipakai || []).join(', ') || '-')}${j.alasan ? ' · alasan: ' + esc(j.alasan) : ''} · HTTP ${r.status} · ${((Date.now() - t0) / 1000).toFixed(1)} dtk</small></div>`;
+    else html = `<div class="msg a"><span class="err">HTTP ${esc(r.status)} ${esc(r.statusText || '')}</span>\n${esc(r.body)}${r.hint ? '\n' + esc(r.hint) : ''}</div>`;
+    chatLog.push({ html }); renderChat(v); refresh(true);
+  };
+  $('#ask').onclick = go; $('#q').onkeydown = (e) => { if (e.key === 'Enter') go(); };
+}
+
+// ---------- Settings
+function renderSettings(v) {
+  const s = settings();
+  const f = (id, label, val, ph, type) => `<label for="${id}">${esc(label)}</label><input type="${type || 'text'}" id="${id}" value="${esc(val)}" placeholder="${esc(ph || '')}" style="width:100%">`;
+  v.innerHTML = `<div class="grid"><div class="card"><h2>Koneksi ke n8n</h2><p class="hint">Disimpan di browser ini saja (localStorage). Nilai token tidak disimpan di server console.</p>
+  ${f('baseUrl', 'Base URL n8n', s.baseUrl, cfg.defaultN8nUrl + ' (kosong = bawaan)')}
+  <label for="mode">Mode webhook</label><select id="mode"><option value="prod" ${s.mode !== 'test' ? 'selected' : ''}>Production (/webhook/, workflow Published)</option><option value="test" ${s.mode === 'test' ? 'selected' : ''}>Test (/webhook-test/, setelah Execute workflow)</option></select>
+  ${f('hName', 'Nama header token', s.hName, 'X-H8Mart-Token')}
+  ${f('hValue', 'Nilai header token', s.hValue, 'nilai di credential Header Auth kalian', 'password')}</div>
+  <div class="card"><h2>Path webhook</h2><p class="hint">Hanya bagian setelah <code>/webhook/</code>, persis seperti di node Webhook kalian. <code>delivery.late</code> dan <code>order.failed</code> boleh satu path bila WF4 memakai satu webhook.</p>
+  ${f('pOrder', 'order.created (WF1)', s.pOrder)}${f('pLate', 'delivery.late (WF4)', s.pLate)}${f('pFailed', 'order.failed (WF4)', s.pFailed)}${f('pAsk', 'Asisten merchant (WF3)', s.pAsk)}
+  <div class="row" style="margin-top:12px"><button id="save">Simpan</button><button id="reset" class="sec" style="color:var(--navy)">Kembalikan bawaan</button><span id="saved" class="hint"></span></div></div></div>`;
+  const ids = ['baseUrl', 'hName', 'hValue', 'pOrder', 'pLate', 'pFailed', 'pAsk'];
+  $('#save').onclick = () => { const n = { mode: $('#mode').value }; ids.forEach((i) => n[i] = $('#' + i).value.trim()); saveSettings(n); $('#saved').textContent = 'Tersimpan.'; };
+  $('#reset').onclick = () => { saveSettings({}); renderSettings(v); };
+}
+
+// ---------- Refresh
+async function refresh(quiet) {
+  if (busy) return; busy = true;
+  try {
+    const names = ['orders', 'compensations', 'refunds', 'dead_letter', 'tickets', 'sync_runs'];
+    const [mer, st, mk, ...rest] = await Promise.all([api('/db/merchants'), api('/db/stock?merchant=' + encodeURIComponent(merchant)), api('/mock'), ...names.map((n) => api('/db/' + n))]);
+    if (mer.rows) merchants = mer.rows;
+    data.stock = st; names.forEach((n, i) => data[n] = rest[i]); mock = mk.payments ? mk : null;
+    $('#last').textContent = 'diperbarui ' + new Date().toLocaleTimeString('id-ID', { hour12: false });
+  } catch (e) { $('#last').textContent = 'gagal refresh: ' + e.message; }
+  busy = false;
+  renderTabs();
+  const ae = document.activeElement;
+  if (!['fire', 'chat', 'set'].includes(tab) && !(ae && ae.tagName === 'SELECT')) render();
+}
+
+$('#refresh').onclick = () => refresh();
+$('#theme').onclick = () => { const cur = document.documentElement.dataset.theme || (matchMedia('(prefers-color-scheme:dark)').matches ? 'dark' : 'light'); const n = cur === 'dark' ? 'light' : 'dark'; document.documentElement.dataset.theme = n; LS.set('h8mart-theme', n); };
+const th = LS.get('h8mart-theme', ''); if (th) document.documentElement.dataset.theme = th;
+(async () => { cfg = await api('/config'); renderTabs(); await refresh(); render(); setInterval(() => { if ($('#auto').checked) refresh(true); }, 5000); })();
+</script>
+</body>
+</html>
