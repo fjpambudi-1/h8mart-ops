@@ -1,0 +1,14 @@
+=== Local Production-Mode Webhook Curl Verification ===
+Base URL (local): http://localhost:5690 (will be updated to https://<DOMAIN_NAME> after VPS deployment)
+
+1. Order Accepted (200):
+curl -s -X POST http://localhost:5690/webhook/h8mart-order -H "X-H8Mart-Token: <WEBHOOK_TOKEN>" -H "Content-Type: application/json" -d @fixtures/event-order-created-ok.json
+-> HTTP 200: {"status":"diterima","order_id":"HM-TEST-001","duplikat":false}
+
+2. Order Out of Stock Rejected (409):
+curl -s -X POST http://localhost:5690/webhook/h8mart-order -H "X-H8Mart-Token: <WEBHOOK_TOKEN>" -H "Content-Type: application/json" -d @fixtures/event-order-created-stok-habis.json
+-> HTTP 409: {"status":"ditolak","alasan":"stok_habis","order_id":"HM-TEST-002","item":[{"sku":"SKU-007","diminta":1,"tersedia":0}]}
+
+3. Unauthorized Request Rejected (403):
+curl -s -X POST http://localhost:5690/webhook/h8mart-order -H "Content-Type: application/json" -d @fixtures/event-order-created-ok.json
+-> HTTP 403: Authorization data is wrong!

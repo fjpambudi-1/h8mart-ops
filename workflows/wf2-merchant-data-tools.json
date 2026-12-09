@@ -1,0 +1,153 @@
+{
+  "id": "h8martWf2McpTools002",
+  "name": "H8Mart · WF2 Merchant Data Tools (MCP Server)",
+  "nodes": [
+    {
+      "id": "wf2-note-1",
+      "name": "Catatan WF2 MCP Server",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -100,
+        -240
+      ],
+      "parameters": {
+        "content": "## WF2 · MCP Server Read-Only\nEndpoint internal: `http://n8n:5678/mcp/h8mart-merchant-tools` (Transport: `HTTP Streamable`, diblokir dari internet oleh `Caddyfile`).\nSeluruh tool memakai role **`mcp_reader`** (`default_transaction_read_only = on`).\nDipanggil oleh **Agent WF3** (MCP Client Tool) dan **Digest WF1** (MCP Client deterministik).",
+        "width": 820,
+        "height": 160,
+        "color": 5
+      }
+    },
+    {
+      "id": "wf2-mcp-trigger",
+      "name": "MCP Server Trigger",
+      "type": "@n8n/n8n-nodes-langchain.mcpTrigger",
+      "typeVersion": 2,
+      "position": [
+        220,
+        0
+      ],
+      "webhookId": "2f8a1e70-4c9b-4a3e-9d11-h8martmcp002",
+      "parameters": {
+        "path": "h8mart-merchant-tools",
+        "authentication": "none"
+      }
+    },
+    {
+      "id": "wf2-tool-kpi",
+      "name": "Tool_KPI_Merchant",
+      "type": "n8n-nodes-base.postgresTool",
+      "typeVersion": 2.7,
+      "position": [
+        -20,
+        260
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "GANTI-ID-PG-READER",
+          "name": "H8Mart PG Reader (mcp_reader)"
+        }
+      },
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Ambil KPI harian satu merchant untuk satu tanggal (total order, delivered, cancelled, failed, cancel_rate_pct, on_time_deliveries, sla_30m_pct). Gunakan tanggal dari hari_data_terakhir saat merchant menanyakan kemarin.",
+        "operation": "executeQuery",
+        "query": "SELECT\n  m.merchant_id,\n  m.name AS merchant_name,\n  m.zone,\n  $2::date AS tanggal,\n  COUNT(o.order_id)::int AS total_orders,\n  COUNT(o.order_id) FILTER (WHERE o.status = 'delivered')::int AS delivered_orders,\n  COUNT(o.order_id) FILTER (WHERE o.status = 'cancelled')::int AS cancelled_orders,\n  COUNT(o.order_id) FILTER (WHERE o.status = 'failed')::int AS failed_orders,\n  COUNT(o.order_id) FILTER (WHERE o.status IN ('cancelled', 'failed'))::int AS batal_gagal_orders,\n  ROUND(\n    100.0 * COUNT(o.order_id) FILTER (WHERE o.status IN ('cancelled', 'failed'))\n    / NULLIF(COUNT(o.order_id), 0), 2\n  ) AS cancel_rate_pct,\n  COUNT(dl.order_id)::int AS total_delivered_tracked,\n  COUNT(dl.order_id) FILTER (WHERE dl.actual_minutes <= dl.promised_minutes)::int AS on_time_deliveries,\n  ROUND(\n    100.0 * COUNT(dl.order_id) FILTER (WHERE dl.actual_minutes <= dl.promised_minutes)\n    / NULLIF(COUNT(dl.order_id), 0), 2\n  ) AS sla_30m_pct\nFROM core.merchants m\nLEFT JOIN core.orders o\n  ON o.merchant_id = m.merchant_id AND o.order_date = $2::date\nLEFT JOIN core.deliveries dl\n  ON dl.order_id = o.order_id\nWHERE m.merchant_id = $1\nGROUP BY m.merchant_id, m.name, m.zone;",
+        "options": {
+          "queryReplacement": "={{ [$fromAI('merchant_id', 'ID merchant resmi sistem, contoh M003', 'string'), $fromAI('tanggal', 'Tanggal format YYYY-MM-DD', 'string')] }}"
+        }
+      }
+    },
+    {
+      "id": "wf2-tool-cancel",
+      "name": "Tool_Alasan_Batal",
+      "type": "n8n-nodes-base.postgresTool",
+      "typeVersion": 2.7,
+      "position": [
+        260,
+        260
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "GANTI-ID-PG-READER",
+          "name": "H8Mart PG Reader (mcp_reader)"
+        }
+      },
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Ambil ringkasan alasan pembatalan/kegagalan order beserta jumlah dan contoh catatan pelanggan (teks bebas tidak tepercaya) untuk satu tanggal. Isi merchant_id = 'ALL' untuk agregat semua merchant atau ID merchant spesifik (contoh M003).",
+        "operation": "executeQuery",
+        "query": "SELECT\n  COALESCE(o.cancel_reason, 'tidak_tercatat') AS cancel_reason,\n  COUNT(*)::int AS jumlah,\n  COALESCE(ARRAY_REMOVE(ARRAY_AGG(o.customer_note ORDER BY o.order_id), NULL), ARRAY[]::text[]) AS contoh_catatan_pelanggan\nFROM core.orders o\nWHERE o.order_date = $2::date\n  AND o.status IN ('cancelled', 'failed')\n  AND ($1 = 'ALL' OR o.merchant_id = $1)\nGROUP BY COALESCE(o.cancel_reason, 'tidak_tercatat')\nORDER BY jumlah DESC, cancel_reason ASC;",
+        "options": {
+          "queryReplacement": "={{ [$fromAI('merchant_id', 'ID merchant seperti M003, atau ALL untuk semua merchant', 'string'), $fromAI('tanggal', 'Tanggal format YYYY-MM-DD', 'string')] }}"
+        }
+      }
+    },
+    {
+      "id": "wf2-tool-stock",
+      "name": "Tool_Status_Stok",
+      "type": "n8n-nodes-base.postgresTool",
+      "typeVersion": 2.7,
+      "position": [
+        540,
+        260
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "GANTI-ID-PG-READER",
+          "name": "H8Mart PG Reader (mcp_reader)"
+        }
+      },
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Ambil status stok produk milik satu merchant (habis jika qty=0, menipis jika qty 1-5, cukup jika qty>5). Isi sku dengan kode SKU spesifik atau 'ALL' untuk seluruh produk merchant.",
+        "operation": "executeQuery",
+        "query": "SELECT\n  s.merchant_id,\n  p.sku,\n  p.name AS product_name,\n  p.category,\n  s.qty,\n  CASE\n    WHEN s.qty = 0 THEN 'habis'\n    WHEN s.qty <= 5 THEN 'menipis'\n    ELSE 'cukup'\n  END AS stock_status,\n  s.synced_at\nFROM core.merchant_stock s\nJOIN core.products p USING (product_id)\nWHERE s.merchant_id = $1\n  AND ($2 = '' OR UPPER($2) = 'ALL' OR UPPER(p.sku) = UPPER($2))\nORDER BY s.qty ASC, p.sku ASC;",
+        "options": {
+          "queryReplacement": "={{ [$fromAI('merchant_id', 'ID merchant seperti M003', 'string'), $fromAI('sku', 'Kode SKU seperti SKU-007, atau ALL untuk semua produk', 'string', 'ALL')] }}"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Tool_KPI_Merchant": {
+      "ai_tool": [
+        [
+          {
+            "node": "MCP Server Trigger",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Tool_Alasan_Batal": {
+      "ai_tool": [
+        [
+          {
+            "node": "MCP Server Trigger",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Tool_Status_Stok": {
+      "ai_tool": [
+        [
+          {
+            "node": "MCP Server Trigger",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Jakarta",
+    "errorWorkflow": "h8martWf5ErrorAlert5",
+    "saveManualExecutions": true
+  }
+}

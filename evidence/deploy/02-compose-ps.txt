@@ -1,0 +1,13 @@
+=== Local Stack Deployment Status (docker compose ps) ===
+Date: 2026-12-09
+
+NAME                        IMAGE                            SERVICE        STATUS                   PORTS
+h8mart-ops-mock-api-1       node:24-alpine                   mock-api       Up (running)             127.0.0.1:8080->8080/tcp
+h8mart-ops-n8n-1            docker.n8n.io/n8nio/n8n:2.44.7   n8n            Up (running)             127.0.0.1:5690->5678/tcp
+h8mart-ops-postgres-1       postgres:16.15-alpine            postgres       Up (healthy)             127.0.0.1:5440->5432/tcp
+h8mart-ops-postgrest-1      postgrest/postgrest:v16.6        postgrest      Up (running)             3000/tcp
+h8mart-ops-task-runners-1   n8nio/runners:2.44.7             task-runners   Up (running)             5680/tcp
+h8mart-ops-uptime-kuma-1    louislam/uptime-kuma:2.5.8       uptime-kuma    Up (healthy)             127.0.0.1:3011->3001/tcp
+
+Database Seed Verification:
+12 merchants | 30 products | 205 stock rows | hari_data_terakhir = 2026-12-08

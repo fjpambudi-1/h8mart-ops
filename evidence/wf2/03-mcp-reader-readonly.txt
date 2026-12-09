@@ -1,0 +1,19 @@
+=== WF2 · MCP Server Read-Only & Tools Verification ===
+Endpoint (internal Docker network): http://n8n:5678/mcp/h8mart-merchant-tools (Transport: HTTP Streamable)
+
+1. Read-Only Role Proof (M1):
+Command: docker compose exec -T postgres psql -U mcp_reader -d h8mart -c "INSERT INTO ops.dead_letter(workflow) VALUES ('x')"
+Output:
+ERROR:  cannot execute INSERT in a read-only transaction
+
+2. MCP Protocol Handshake & Tools Discovery (tools/list -> HTTP 200):
+- Tool_KPI_Merchant (params: merchant_id, tanggal)
+- Tool_Alasan_Batal (params: merchant_id, tanggal)
+- Tool_Status_Stok (params: merchant_id, sku [default: ALL])
+
+3. MCP Tool Execution (tools/call Tool_Alasan_Batal merchant_id="ALL", tanggal="2026-12-08" -> HTTP 200):
+- kurir_tidak_ada: 9
+- stok_habis: 9 (includes untrusted customer_note injection data)
+- merchant_menolak: 3
+- pelanggan_membatalkan: 2
+- pembayaran_gagal: 2

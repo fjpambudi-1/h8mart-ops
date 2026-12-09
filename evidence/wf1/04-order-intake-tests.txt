@@ -1,0 +1,25 @@
+=== WF1 Jalur B · Order Intake Webhook Verification ===
+Endpoint: POST /webhook/h8mart-order (Header Auth: X-H8Mart-Token)
+
+[O5 - Missing Header Auth Token]
+HTTP 403 Forbidden
+Authorization data is wrong!
+
+[O4 - event-order-created-item-kosong.json]
+HTTP 422 Unprocessable Entity
+
+[O1 - event-order-created-ok.json (1st call)]
+HTTP 200 OK
+{"status":"diterima","order_id":"HM-TEST-001","duplikat":false}
+
+[O5 - event-order-created-ok.json (2nd duplicate call -> idempotent, 1 row in core.orders)]
+HTTP 200 OK
+{"status":"diterima","order_id":"HM-TEST-001","duplikat":true}
+
+[O3 - event-order-created-stok-menipis.json (Nilai Penuh: low stock warning)]
+HTTP 200 OK
+{"status":"diterima","order_id":"HM-TEST-003","peringatan":"stok_menipis","item_tipis":[{"sku":"SKU-004","sisa":2,"diminta":4,"tersedia":6}],"duplikat":false}
+
+[O2 - event-order-created-stok-habis.json (M003 SKU-007 qty=0 after sync)]
+HTTP 409 Conflict
+{"status":"ditolak","alasan":"stok_habis","order_id":"HM-TEST-002","item":[{"sku":"SKU-007","diminta":1,"tersedia":0}]}

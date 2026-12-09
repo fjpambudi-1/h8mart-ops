@@ -1,0 +1,13 @@
+=== WF3 · AI Merchant Assistant Fallback & Escalation Verification ===
+Endpoint: POST /webhook/h8mart-asisten (Header Auth: X-H8Mart-Token)
+
+[A4 - Fallback when OpenAI API key invalid/unavailable]
+Request: {"merchant_id":"M003","question":"Kenapa order saya banyak batal kemarin?"}
+Response (HTTP 200):
+{"status":"eskalasi_cs","jawaban":"Pertanyaan Anda telah diteruskan ke tim Customer Service H8Mart dengan nomor tiket #1. Tim CS akan segera menindaklanjuti.","data_dipakai":[],"confidence":0,"alasan":"fallback_ai_gagal: Model/Parser tidak tersedia"}
+
+Result:
+- Workflow did NOT crash with HTTP 500; handled via On Error: Continue (using error output) -> Fallback: AI Gagal.
+- Created open ticket #1 in ops.tickets (via ops_writer credential).
+- Sent HTML escalation notification to Telegram group H8Mart Tim CS.
+- Note: Full 10-case dev set (D01-D10) evaluation can be executed immediately after entering the active instructor OpenAI API key in n8n Credential "H8Mart OpenAI API".

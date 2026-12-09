@@ -1,0 +1,141 @@
+{
+  "id": "h8martWf5ErrorAlert5",
+  "name": "H8Mart · WF5 Reliability & Monitoring",
+  "nodes": [
+    {
+      "id": "wf5-note-1",
+      "name": "Catatan WF5",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -60,
+        -200
+      ],
+      "parameters": {
+        "content": "## WF5 · Error Workflow Pusat\nDipasang di Settings > Error Workflow pada WF1–WF4.\nMenangkap kegagalan tak tertangani maupun `Stop and Error` (sinkron 0 baris, digest kosong, Payment gagal 3x) lalu mengirim alert ke grup **H8Mart Tim Ops** berisi workflow, node, waktu WIB, dan business key.",
+        "width": 960,
+        "height": 140,
+        "color": 4
+      }
+    },
+    {
+      "id": "wf5-trigger",
+      "name": "Error Trigger",
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "wf5-format",
+      "name": "Susun Pesan Alert",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        240,
+        0
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const item = $input.first().json || {};\nconst wfName = item.workflow?.name || 'Workflow H8Mart';\nconst execId = item.execution?.id || '-';\nconst execUrl = item.execution?.url || '';\nconst nodeName = item.execution?.lastNodeExecuted || item.execution?.error?.node?.name || 'Unknown Node';\nconst rawMsg = item.execution?.error?.message || item.execution?.error?.description || 'Terjadi kegagalan eksekusi';\n\n// Masking dasar agar tidak membocorkan token/secret atau PII di alert\nconst safeMsg = String(rawMsg)\n  .replace(/(sk-[A-Za-z0-9_-]{10,})/g, '[REDACTED_KEY]')\n  .replace(/(\\d{8,12}:[A-Za-z0-9_-]{20,})/g, '[REDACTED_TOKEN]')\n  .slice(0, 500);\n\n// Ekstrak business key (order_id / merchant_id / business_key=...)\nlet businessKey = 'system/batch';\nconst bkPatterns = [\n  /business_key=([A-Za-z0-9_:-]+)/i,\n  /order_id=([A-Za-z0-9_-]+)/i,\n  /merchant_id=(M\\d{3})/i,\n  /\\b(HM-[A-Z0-9-]+)\\b/,\n  /\\b(M\\d{3})\\b/,\n];\nfor (const re of bkPatterns) {\n  const m = safeMsg.match(re);\n  if (m && m[1]) {\n    businessKey = m[1];\n    break;\n  }\n}\n\nconst waktuWib = new Intl.DateTimeFormat('id-ID', {\n  timeZone: 'Asia/Jakarta',\n  dateStyle: 'medium',\n  timeStyle: 'medium',\n}).format(new Date());\n\nconst esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');\n\nconst lines = [\n  `🚨 <b>[ERROR] ${esc(wfName)}</b>`,\n  `• <b>Node:</b> <code>${esc(nodeName)}</code>`,\n  `• <b>Waktu:</b> ${esc(waktuWib)} WIB`,\n  `• <b>Business Key:</b> <code>${esc(businessKey)}</code>`,\n  `• <b>Execution ID:</b> <code>${esc(execId)}</code>`,\n  `• <b>Pesan:</b> ${esc(safeMsg)}`,\n];\nif (execUrl) {\n  lines.push(`• <b>Detail:</b> ${esc(execUrl)}`);\n}\n\nreturn [{\n  json: {\n    workflow_name: wfName,\n    node_name: nodeName,\n    execution_id: execId,\n    business_key: businessKey,\n    waktu_wib: waktuWib,\n    error_message: safeMsg,\n    telegram_html: lines.join('\\n'),\n    notify_title: `[ERROR] ${wfName} (${businessKey})`,\n    notify_text: `Node: ${nodeName} | Waktu: ${waktuWib} WIB | Key: ${businessKey} | Exec: ${execId} | Error: ${safeMsg}`,\n  }\n}];"
+      }
+    },
+    {
+      "id": "wf5-tg",
+      "name": "Kirim Alert Telegram",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        500,
+        0
+      ],
+      "credentials": {
+        "telegramApi": {
+          "id": "GANTI-ID-TELEGRAM",
+          "name": "H8Mart Assistant Telegram"
+        }
+      },
+      "onError": "continueRegularOutput",
+      "parameters": {
+        "resource": "message",
+        "operation": "sendMessage",
+        "chatId": "ISI_CHAT_ID_OPS",
+        "text": "={{ $json.telegram_html }}",
+        "additionalFields": {
+          "parse_mode": "HTML",
+          "appendAttribution": false
+        }
+      }
+    },
+    {
+      "id": "wf5-notify",
+      "name": "Kirim Alert Notification",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        760,
+        0
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "GANTI-ID-MOCK-API-KEY",
+          "name": "H8Mart Mock API Key"
+        }
+      },
+      "onError": "continueRegularOutput",
+      "parameters": {
+        "method": "POST",
+        "url": "http://mock-api:8080/notify",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ channel: 'ops-alerts', title: $('Susun Pesan Alert').first().json.notify_title, text: $('Susun Pesan Alert').first().json.notify_text }) }}",
+        "options": {}
+      }
+    }
+  ],
+  "connections": {
+    "Error Trigger": {
+      "main": [
+        [
+          {
+            "node": "Susun Pesan Alert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Susun Pesan Alert": {
+      "main": [
+        [
+          {
+            "node": "Kirim Alert Telegram",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Kirim Alert Telegram": {
+      "main": [
+        [
+          {
+            "node": "Kirim Alert Notification",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Jakarta",
+    "saveManualExecutions": true
+  }
+}

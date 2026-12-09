@@ -1,0 +1,25 @@
+=== WF4 · Compensation, Refund, Approval, Reject & Idempotency Verification ===
+Endpoint: POST /webhook/h8mart-event (Header Auth: X-H8Mart-Token)
+
+1. Voucher Kompensasi (ops.compensations) — C1 & C4 (event-delivery-late-berat sent twice):
+ order_id  |  kind   | amount | status | payment_ref
+-----------+---------+--------+--------+-------------
+ HM-SP-001 | voucher |  15000 | issued | VC-00002
+ HM-SP-002 | voucher |  30000 | issued | VC-00001
+
+2. Refund Actions (ops.refund_actions) — C2, C3, C4, C5, C6, C7 & unpaid skip:
+ order_id  | amount |  status  |   approved_by    | payment_ref
+-----------+--------+----------+------------------+-------------
+ HM-SP-003 |  80000 | refunded | auto             | RF-00001
+ HM-SP-008 |  80000 | refunded | auto             | RF-00002
+ HM-SP-004 | 296000 | refunded | finance-telegram | RF-00003
+ HM-SP-005 | 224000 | rejected | finance-telegram |
+ HM-SP-099 | 368000 | failed   |                  |
+
+Notes:
+- HM-SP-007 (unpaid) properly skipped — no refund record and Payment API not called.
+- HM-SP-003 (<= Rp150,000) sent twice -> refunded once with Idempotency-Key "refund:HM-SP-003".
+- HM-SP-008 recovered automatically after POST /admin/fail-next?n=1 via Retry On Fail (3x).
+- HM-SP-004 (> Rp150,000) paused at pending_approval -> Telegram Finance approval -> refunded once (RF-00003); duplicate resume call rejected with HTTP 409.
+- HM-SP-005 (> Rp150,000) declined by Finance -> status=rejected, Payment API NOT called (Mock Payment refunds count = 3).
+- HM-SP-099 (> Rp150,000) approved -> Payment 503 x3 -> status=failed, inserted into ops.dead_letter, triggered WF5 Error Workflow alert to H8Mart Tim Ops.

@@ -1,0 +1,20 @@
+=== WF5 · Dead-Letter, Error Workflow Pusat & Monitoring Evidence ===
+Date: 2026-12-09
+
+1. Dead-Letter Table (SELECT id, workflow, node, business_key, attempts, left(error_message,80) FROM ops.dead_letter ORDER BY id):
+ id |                    workflow                    |          node           | business_key | attempts |                                       err
+----+------------------------------------------------+-------------------------+--------------+----------+----------------------------------------------------------------------------------
+  1 | H8Mart · WF1 Stock Sync, Order Intake & Digest | Ambil Stok Merchant API | M009         |        3 | 500 - "{\"error\":\"internal_error\",\"hint\":\"merchant M009 selalu gagal\"}"
+  2 | H8Mart · WF1 Stock Sync, Order Intake & Digest | Ambil Stok Merchant API | M009         |        3 | 500 - "{\"error\":\"internal_error\",\"hint\":\"merchant M009 selalu gagal\"}"
+  3 | H8Mart · WF4 Kompensasi & Refund               | Panggil Payment Refund  | HM-SP-099    |        3 | 503 - "{\"error\":\"payment_gateway_unavailable\",\"hint\":\"order ini selalu ga
+
+2. Error Workflow Pusat Execution (n8n execution_entity):
+- Execution #16 | error   | webhook | H8Mart · WF4 Kompensasi & Refund (HM-SP-099 Payment 503 x3 -> Stop and Error "Gagal: Payment")
+- Execution #20 | success | error   | H8Mart · WF5 Reliability & Monitoring (Error Trigger fired automatically)
+
+3. Alert Delivered to Telegram Grup H8Mart Tim Ops & Mock Notification API (channel: ops-alerts):
+- Message #6 & #8: [DEAD-LETTER] Sinkron Stok Gagal M009 (attempts=3)
+- Message #7: [STOK HABIS BARU] WF1 Stock Sync — M003/SKU-007 & M008/SKU-012
+- Message #10: [ERROR] H8Mart · WF4 Kompensasi & Refund (HM-SP-099)
+  Node: Gagal: Payment | Waktu: 9 Des 2026, 22.33.23 WIB | Key: HM-SP-099 | Exec: 16
+- Slow Alert: Run #2 duration 11,866 ms > 10,000 ms threshold -> [SLOW] alert sent to H8Mart Tim Ops.

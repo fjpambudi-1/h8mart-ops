@@ -1,41 +1,38 @@
 # 04 · Governance & Readiness Checklist · H8Mart Quick-Commerce Ops
 
-**Nama:**
-
-> Template dokumen Milestone (maksimal W3D3 23.59). Isi langsung berkas ini.
-> Setiap baris diberi status (Siap / Belum / N/A) **dan bukti** (file, screenshot, atau query). Status tanpa bukti dianggap Belum.
+**Nama:** Fajar Pambudi
 
 ## 1. Credential & Akses
 
 | Pemeriksaan | Status | Bukti |
 | --- | --- | --- |
-| Semua credential disimpan di n8n Credentials, bukan di node/Code/repo | | |
-| Role DB dipisah: `mcp_reader` (read-only) untuk WF2 dan membaca di WF3, `ops_writer` untuk menulis `ops.*` (bukti: nama credential di export) | | |
-| Webhook dilindungi Header Auth | | |
-| `.env` tidak ada di repo; `.env.example` tanpa nilai nyata | | |
-| Token push Uptime Kuma diganti `ISI_TOKEN_PUSH_KUMA` di JSON export sebelum commit | | |
-| Token bot Telegram hanya di credential n8n (bukan repo, export, screenshot) | | |
-| Chat Telegram dibatasi allowlist `chat_id` ke `merchant_id`; chat asing ditolak (N/A bila chat asisten lewat Telegram tidak dikerjakan) | | |
-| Akses ke instance n8n dibatasi (user/owner, port yang terbuka) | | |
+| Semua credential disimpan di n8n Credentials, bukan di node/Code/repo | **Siap** | Seluruh 6 file di `workflows/wf*.json` hanya mereferensikan objek `credentials` dengan ID placeholder `GANTI-ID-*`; hasil scan secret (`evidence/wf5/05-secret-scan.txt`) menunjukkan 0 hardcoded secret. |
+| Role DB dipisah: `mcp_reader` (read-only) untuk WF2 dan membaca di WF3, `ops_writer` untuk menulis `ops.*` | **Siap** | `workflows/wf2-merchant-data-tools.json` & node baca `WF3`/`WF3b` memakai `H8Mart PG Reader (mcp_reader)`; node tulis memakai `H8Mart PG Writer (ops_writer)`. Uji `INSERT` oleh `mcp_reader` ditolak PostgreSQL (`evidence/wf2/03-mcp-reader-readonly.txt`). |
+| Webhook dilindungi Header Auth | **Siap** | WF1 (`h8mart-order`), WF3 (`h8mart-asisten`), dan WF4 (`h8mart-event`) memakai `authentication: "headerAuth"` (`X-H8Mart-Token`). Uji tanpa token mengembalikan HTTP `403 Authorization data is wrong!` (`evidence/wf1/04-order-intake-tests.txt`). |
+| `.env` tidak ada di repo; `.env.example` tanpa nilai nyata | **Siap** | `.gitignore` baris 1 mengecualikan `.env`; `git check-ignore -v .env` terverifikasi dan `git ls-files` tidak memuat `.env`. `.env.example` hanya berisi nilai latihan default. |
+| Token push Uptime Kuma diganti `ISI_TOKEN_PUSH_KUMA` di JSON export sebelum commit | **Siap** | Node `Heartbeat Uptime Kuma` pada `workflows/wf1-stock-sync-order-intake.json` memakai `http://uptime-kuma:3001/api/push/ISI_TOKEN_PUSH_KUMA?status=up...` tanpa `$env` maupun token asli. |
+| Token bot Telegram hanya di credential n8n (bukan repo, export, screenshot) | **Siap** | Bot `@h8mart_fjp_ops_bot` disimpan terenkripsi hanya di n8n Credential `H8Mart Assistant Telegram`; export JSON hanya memakai `GANTI-ID-TELEGRAM` dan placeholder `ISI_CHAT_ID_*`. |
+| Chat Telegram dibatasi allowlist `chat_id` ke `merchant_id`; chat asing ditolak | **Siap (Lokal / Siap VPS)** | `ops.telegram_merchants` terisi `chat_id` pribadi terpetakan ke `M003`; `workflows/wf3b-telegram-merchant-chat.json` memeriksa allowlist via `mcp_reader` dan menolak chat tak terdaftar di node `Balas Chat Asing` (aktif di Production setelah VPS HTTPS hidup). |
+| Akses ke instance n8n dibatasi (user/owner, port yang terbuka) | **Siap** | Di lokal semua port ter-bind ke `127.0.0.1` (`compose.yaml`). Di VPS (`compose.vps.yaml` + `Caddyfile`), hanya port `80`/`443` terbuka ke internet, `/mcp/*` diblokir HTTP `403`, serta Postgres/Mock API/Kuma hanya di `127.0.0.1` (akses via SSH tunnel). |
 
 ## 2. Kesiapan Sistem Existing
 
 | Sistem | Cara terhubung | Rate limit / SLA yang diketahui | Perilaku bila down | Siapa dihubungi |
 | --- | --- | --- | --- | --- |
-| Merchant Stock API | | | | |
-| Payment API | | | | |
-| Notification (mock API) | | | | |
-| Telegram Bot API (digest, alert, approval, chat) | | | | |
-| PostgreSQL | | | | |
-| LLM provider | | | | |
+| **Merchant Stock API** | HTTP GET `http://mock-api:8080/merchants/{id}/stock` + Header Auth `X-Api-Key` | M007 latensi ±2,5 detik; M004 gagal transient (ganjil); M009 gagal permanen. Rate limit mock belum dibatasi, produksi disarankan ≤ 10 req/dtk (sudah serial lewat Loop batch 1). | Retry On Fail 3x (jeda 1 detik) per merchant; gagal permanen dicatat di `ops.dead_letter` + alert grup Ops, 11 merchant lain tetap jalan. Jika 200 tapi 0 item -> `Stop and Error` (WF5), heartbeat tidak dikirim. | Tim Integrasi Merchant / Partner Ops H8Mart |
+| **Payment API** | HTTP POST `http://mock-api:8080/payments/refunds` & `/vouchers` + Header `X-Api-Key` + wajib `Idempotency-Key` | Wajib `Idempotency-Key` (400 jika kosong); mengembalikan `201` pertama kali & `200 replayed:true` jika kunci sama. Order `-099` selalu `503`. | Retry On Fail 3x dengan `Idempotency-Key` yang sama (aman dari double charge); jika tetap gagal, `ops.refund_actions` diupdate `failed`, dicatat ke `ops.dead_letter`, dan `Gagal: Payment` memicu alert WF5 ke Tim Ops. | Tim Finance & Payment Gateway Support |
+| **Notification (mock API)** | HTTP POST `http://mock-api:8080/notify` + Header Auth `X-Api-Key` | Non-kritis (jejak audit & simulasi push pelanggan); mendukung latency delay uji `/admin/delay-notify`. | Diatur `onError: continueRegularOutput` sehingga keterlambatan/gangguan Notification API tidak membatalkan pencatatan DB, pembayaran, maupun alert Telegram utama. | Tim Platform / Engineering H8Mart |
+| **Telegram Bot API** | Node Telegram (`sendMessage`, `sendAndWait`, `telegramTrigger v1.5`) via credential `telegramApi` (`https://api.telegram.org`) | Rate limit resmi Telegram: maks ~30 pesan/detik global, ~20 pesan/menit per grup. Webhook & tombol inline wajib HTTPS publik; 1 bot = 1 webhook. | Pengiriman pesan alert/digest non-blocking (`continueRegularOutput`) dengan fallback jejak di Mock Notification API; tombol approval memakai Wait node saat lokal & Send and Wait (`Approve Within Chat`) saat VPS HTTPS. | Admin Bot H8Mart / Tim Ops Engineering |
+| **PostgreSQL (`h8mart`)** | Host `postgres:5432`, DB `h8mart`, role terpisah `mcp_reader` (read-only) & `ops_writer` (write terbatas) | Pool container lokal sehat (`pg_isready` tiap 5 detik); transaksi upsert idempotent & parameterized query (`$1, $2`). | Node Postgres gagal -> Error Workflow WF5 mengirim alert ke grup Tim Ops; transaksi atomic mencegah data parsial. | DBA / Infrastructure Engineer H8Mart |
+| **LLM Provider (OpenAI `gpt-6-luna`)** | Node OpenAI Chat Model v1.3 via credential `openAiApi` (`options: {}`, tanpa temperature override) | Key kelas bersama — harus hemat pemanggilan (`maxIterations: 6`), tanpa loop tak terbatas. | `Asisten Merchant` memakai `onError: continueErrorOutput` -> `Fallback: AI Gagal` -> membuat tiket di `ops.tickets`, mengabari grup Tim CS, dan membalas HTTP 200 `status: eskalasi_cs` (tidak pernah crash 500 atau mengarang jawaban). | Instruktur / AI Platform Owner H8Mart |
 
 ## 3. Pra-Production
 
 | Pemeriksaan | Status | Bukti |
 | --- | --- | --- |
-| Error Workflow terpasang di semua workflow | | |
-| Retry dan dead-letter diuji dengan kegagalan disengaja | | |
-| Heartbeat + deteksi sinkron 0 baris / digest kosong + ambang durasi | | |
-| Data pelanggan di log/alert tidak berlebihan (masking) | | |
-| Rencana rollback / Unpublish | | |
-| Biaya token LLM dipantau | | |
+| Error Workflow terpasang di semua workflow | **Siap** | `settings.errorWorkflow = "h8martWf5ErrorAlert5"` terpasang di `WF1`, `WF2`, `WF3`, `WF3b`, dan `WF4`; terbukti tereksekusi & mengirim alert ke grup `H8Mart Tim Ops` (`evidence/wf5/`). |
+| Retry dan dead-letter diuji dengan kegagalan disengaja | **Siap** | Teruji pada WF1 (M004 transient pulih, M009 permanen masuk `ops.dead_letter`) dan WF4 (`HM-SP-008` retry dengan `/admin/fail-next?n=1`, `HM-SP-099` masuk `ops.dead_letter` + alert WF5) — bukti di `evidence/wf1/` & `evidence/wf5/`. |
+| Heartbeat + deteksi sinkron 0 baris / digest kosong + ambang durasi | **Siap** | WF1 Jalur A memiliki deteksi 0 baris (`Gagal: Sinkron 0 Baris`), ambang durasi 10 detik (`Terlalu Lambat?` -> `Alert Perlambatan`), dan `Heartbeat Uptime Kuma`; WF1 Jalur C memiliki `Digest Kosong?` -> `Gagal: Digest Kosong` (`evidence/wf5/`). |
+| Data pelanggan di log/alert tidak berlebihan (masking) | **Siap** | WF5 `Susun Pesan Alert` melakukan redaksi regex token/API key dan hanya menampilkan `workflow`, `node`, `waktu`, `business_key` (`order_id`/`merchant_id`), dan ringkasan error tanpa PII pelanggan (`customer_note` tidak dikirim ke alert Ops). |
+| Rencana rollback / Unpublish | **Siap** | Rollback cepat dilakukan dengan klik **Unpublish** pada workflow bermasalah di editor n8n (atau `n8n unpublish:workflow --id=<id>`), mengembalikan JSON versi stabil dari Git (`main`), atau menonaktifkan Schedule Trigger di WF1 sambil mempertahankan Webhook aktif. |
+| Biaya token LLM dipantau | **Siap** | `maxIterations` dibatasi 6, `WF3b` memblokir chat asing sebelum menyentuh LLM via allowlist `ops.telegram_merchants`, dan estimasi serta pencatatan token didokumentasikan di `docs/02-desain-solusi-roi.md`. |
