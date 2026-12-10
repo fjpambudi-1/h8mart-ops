@@ -1,0 +1,35 @@
+=== WF5 · Duration Threshold Alert ([SLOW]) & Monitoring Log ===
+Date verified: 2026-12-10
+
+1. Sync Runs Exceeding Duration Threshold (> 10,000 ms) in ops.sync_runs:
+SELECT run_id, merchants_total, merchants_ok, rows_synced, new_stockouts, duration_ms FROM ops.sync_runs ORDER BY run_id DESC LIMIT 5;
+ run_id | merchants_total | merchants_ok | rows_synced | new_stockouts | duration_ms
+--------+-----------------+--------------+-------------+---------------+-------------
+     12 |              12 |           11 |         188 |             0 |       11449
+     11 |              12 |           11 |         188 |             0 |       12394
+     10 |              12 |           11 |         188 |             0 |       19676
+      9 |              12 |           11 |         188 |             0 |        8616
+      8 |              12 |           11 |         188 |             0 |        9112
+
+2. WF1 Execution #34 Ringkas Hasil Sinkron & Alert Perlambatan Payload:
+- Execution #34 | h8martWf1SyncOrder01 | status=success | mode=trigger | 2026-12-10 10:45:16 UTC
+- duration_ms: 11663 | threshold_ms: 10000 | is_slow: true
+- Alert sent to Telegram group H8Mart Tim Ops:
+  [SLOW] Sinkron Stok WF1 Melambat
+  - Durasi: 11663 ms (ambang: 10000 ms)
+  - Merchant sukses: 11/12
+  - Baris di-upsert: 188
+  - Business Key: STOCK_SYNC_DURATION
+- Heartbeat Uptime Kuma: sent successfully with ping=11663 ms (monitor status Up in 04b-kuma-up.png; Down state without heartbeat proven in 04a-kuma-down.png).
+
+3. Silent-Failure Detection Proofs (S4 & D2 — Nilai Penuh):
+- S4 (Sinkron 0 baris via POST /admin/stock-outage?on=1, WF1 Exec #55):
+  - Node "Ada Baris Stok?" branched false -> Stop and Error "Gagal: Sinkron 0 Baris"
+  - Error: "Sinkron stok menghasilkan 0 baris (kegagalan diam-diam terdeteksi). business_key=STOCK_SYNC_0_ROWS"
+  - Node "Heartbeat Uptime Kuma" was NOT executed (screenshot: 07-silent-failure-0-rows.png).
+  - Restored mock API via POST /admin/stock-outage?on=0 immediately after test.
+- D2 (Digest kosong untuk tanggal 2099-01-01, WF1 Jalur C):
+  - Node "Digest Kosong?" branched true -> Stop and Error "Gagal: Digest Kosong"
+  - Error: "Digest harian kosong (0 order) untuk tanggal 2099-01-01. business_key=DIGEST_2099-01-01"
+  - Downstream Telegram & Notification nodes were skipped (screenshot: 08-silent-failure-digest-kosong.png).
+  - Unpinned test date and ran normal digest cleanly (WF1 Exec #57 -> Succeeded, WF2 Exec #58 -> Succeeded).

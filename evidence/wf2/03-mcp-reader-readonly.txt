@@ -17,3 +17,7 @@ ERROR:  cannot execute INSERT in a read-only transaction
 - merchant_menolak: 3
 - pelanggan_membatalkan: 2
 - pembayaran_gagal: 2
+
+4. WF2 Execution Record in n8n (execution_entity):
+- Execution #6 | h8martWf2McpTools002 | status=success | mode=webhook | 2026-12-09 15:03:52 UTC
+- Executed nodes: ["MCP Server Trigger", "Tool_Alasan_Batal"] (using credential H8Mart PG Reader / mcp_reader)

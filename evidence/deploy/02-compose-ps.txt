@@ -1,13 +1,25 @@
-=== Local Stack Deployment Status (docker compose ps) ===
-Date: 2026-12-09
+=== VPS AWS (ap-southeast-3 Jakarta) Deployment Status ===
+Date: 2026-12-10
+Instance: h8mart-ops (EC2 t3.small, Ubuntu 24.04 LTS, 20 GiB EBS)
+Domain HTTPS: https://h8mart-fjp.duckdns.org (DuckDNS + Caddy automatic Let's Encrypt TLS)
 
-NAME                        IMAGE                            SERVICE        STATUS                   PORTS
-h8mart-ops-mock-api-1       node:24-alpine                   mock-api       Up (running)             127.0.0.1:8080->8080/tcp
-h8mart-ops-n8n-1            docker.n8n.io/n8nio/n8n:2.44.7   n8n            Up (running)             127.0.0.1:5690->5678/tcp
-h8mart-ops-postgres-1       postgres:16.15-alpine            postgres       Up (healthy)             127.0.0.1:5440->5432/tcp
-h8mart-ops-postgrest-1      postgrest/postgrest:v16.6        postgrest      Up (running)             3000/tcp
-h8mart-ops-task-runners-1   n8nio/runners:2.44.7             task-runners   Up (running)             5680/tcp
-h8mart-ops-uptime-kuma-1    louislam/uptime-kuma:2.5.8       uptime-kuma    Up (healthy)             127.0.0.1:3011->3001/tcp
+Command: docker compose -f compose.yaml -f compose.vps.yaml ps
 
-Database Seed Verification:
-12 merchants | 30 products | 205 stock rows | hari_data_terakhir = 2026-12-08
+NAME                        IMAGE                            COMMAND                  SERVICE        CREATED       STATUS                 PORTS
+h8mart-ops-caddy-1          caddy:2.11.7-alpine              "caddy run --config …"   caddy          2 hours ago   Up 2 hours             0.0.0.0:80->80/tcp, [::]:80->80/tcp, 0.0.0.0:443->443/tcp, [::]:443->443/tcp, 443/udp, 2019/tcp
+h8mart-ops-mock-api-1       node:24-alpine                   "docker-entrypoint.s…"   mock-api       2 hours ago   Up 2 hours             127.0.0.1:8080->8080/tcp
+h8mart-ops-n8n-1            docker.n8n.io/n8nio/n8n:2.44.7   "tini -- /docker-ent…"   n8n            2 hours ago   Up 2 hours             5678/tcp
+h8mart-ops-postgres-1       postgres:16.15-alpine            "docker-entrypoint.s…"   postgres       2 hours ago   Up 2 hours (healthy)   127.0.0.1:5440->5432/tcp
+h8mart-ops-postgrest-1      postgrest/postgrest:v16.6        "/bin/postgrest"         postgrest      2 hours ago   Up 2 hours             3000/tcp
+h8mart-ops-task-runners-1   n8nio/runners:2.44.7             "tini -- /usr/local/…"   task-runners   2 hours ago   Up 2 hours             5680/tcp
+h8mart-ops-uptime-kuma-1    louislam/uptime-kuma:2.5.8       "/usr/bin/dumb-init …"   uptime-kuma    2 hours ago   Up 2 hours (healthy)   127.0.0.1:3011->3001/tcp
+
+VPS Database Verification:
+- core.merchant_stock: 205 rows (12 merchants synced, no duplicates)
+- ops.sync_runs: 7 sync runs recorded on VPS
+- ops.telegram_merchants: 1 allowlisted chat_id registered
+
+Security Verification:
+- Only caddy exposes ports 80 & 443 to 0.0.0.0/0; postgres, mock-api, and uptime-kuma bound strictly to 127.0.0.1.
+- AWS Security Group inbound rules: TCP 80 (0.0.0.0/0), TCP 443 (0.0.0.0/0), TCP 22 (My IP only); ports 5690, 5440, 8080, 3011 closed.
+- Caddy blocks external access to /mcp/h8mart-merchant-tools -> HTTP 403.

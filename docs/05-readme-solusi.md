@@ -114,7 +114,7 @@ Buka n8n di `http://localhost:5690` (atau `https://<DOMAIN_NAME>` di VPS), buat 
 | `H8Mart Webhook Auth` | Header Auth | Name `X-H8Mart-Token`, Value `WEBHOOK_TOKEN` | `GANTI-ID-WEBHOOK-AUTH` |
 | `H8Mart Mock API Key` | Header Auth | Name `X-Api-Key`, Value `MOCK_API_KEY` | `GANTI-ID-MOCK-API-KEY` |
 | `H8Mart Assistant Telegram` | Telegram API | Access Token bot sendiri dari `@BotFather` | `GANTI-ID-TELEGRAM` |
-| `H8Mart OpenAI API` | OpenAI API | API key OpenAI (`gpt-6-luna`) | `GANTI-ID-OPENAI` |
+| `H8Mart OpenAI API` / `H8Mart Gemini API` | OpenAI API / Google Gemini(PaLM) API | API key OpenAI (`gpt-6-luna`) atau Google Gemini (`models/gemini-3.5-flash-lite`) | `GANTI-ID-OPENAI` / `GANTI-ID-GEMINI` |
 
 ### 4.3 Membuat Bot Telegram Uji, Mengimpor Workflow, & Uptime Kuma
 
@@ -129,7 +129,7 @@ Buka n8n di `http://localhost:5690` (atau `https://<DOMAIN_NAME>` di VPS), buat 
    - Ganti placeholder `ISI_CHAT_ID_OPS`, `ISI_CHAT_ID_FINANCE`, `ISI_CHAT_ID_CS` pada node Telegram dengan `chat_id` grup kamu.
    - Ganti `ISI_TOKEN_PUSH_KUMA` pada node `Heartbeat Uptime Kuma` (WF1) dengan token monitor Push Uptime Kuma.
    - Pastikan **Settings > Error Workflow** pada WF1–WF4 menunjuk ke **WF5**.
-   - **Publish** WF5 & WF2 lebih dulu, lalu WF1, WF4, WF3 (dan WF3b khusus setelah VPS HTTPS aktif). Di VPS HTTPS, ubah approval WF4 menjadi node Telegram **Send and Wait for Response** dengan opsi **Approve Within Chat** aktif.
+   - **Publish** WF5 & WF2 lebih dulu, lalu WF1, WF4, WF3 (dan WF3b khusus setelah VPS HTTPS aktif). Node `Minta Approval Finance` di `workflows/wf4-compensation-refund.json` sudah dikonfigurasi memakai Telegram **Send and Wait for Response** (`Approve Within Chat`) untuk VPS HTTPS; bila diuji di `localhost` tanpa HTTPS, ganti sementara dengan `Send Message` + `Wait` node (karena Telegram menolak tombol ber-URL `localhost`).
 
 ## 5. Cara Memverifikasi (untuk Penilai)
 
@@ -149,7 +149,7 @@ Buka n8n di `http://localhost:5690` (atau `https://<DOMAIN_NAME>` di VPS), buat 
 ## 6. Keputusan Desain & Batasan
 
 - **Pemisahan `WF3` (Webhook) dan `WF3b` (Telegram Trigger):** Kontrak utama penilai dan H8Mart Console memakai Webhook sinkron `WF3`. Memisahkan `WF3b` menjaga logika AI Agent tetap tunggal, sekaligus memudahkan pengujian lokal (WF3 dapat aktif di `localhost` sedangkan WF3b diaktifkan saat VPS HTTPS siap).
-- **Mode Approval Lokal vs VPS pada WF4:** Karena API Telegram menolak URL inline button `http://localhost`, implementasi lokal memakai `Telegram Send Message` (memuat link resume `?keputusan=approve` & `?keputusan=decline`) + `Wait` node; pada VPS HTTPS cukup diganti satu node `Telegram Send and Wait for Response` (`Approve Within Chat`) tanpa mengubah logika database maupun Payment API.
+- **Mode Approval VPS HTTPS vs Lokal pada WF4:** File export `workflows/wf4-compensation-refund.json` sudah menggunakan node **Telegram Send and Wait for Response** (`Approve Within Chat`) untuk instance VPS HTTPS sehingga tim Finance cukup mengetuk tombol Approve/Decline langsung di chat. Selama pengujian lokal (tanpa HTTPS), jalur yang sama diuji memakai `Telegram Send Message` + `Wait` node (resume URL `?keputusan=approve`/`decline`) karena Telegram API menolak URL tombol `http://localhost`; kondisi node `Disetujui?` mendukung kedua format secara otomatis.
 - **Role Database Least-Privilege:** `WF2` dan seluruh query baca `WF3`/`WF3b` menggunakan `mcp_reader` (`default_transaction_read_only = on`) sehingga bahkan jika terjadi prompt injection, database tidak mungkin dimodifikasi dari tool MCP.
 - **Pencegahan banjir alert pasca-uji:** Setelah sinkron stok berjalan minimal sekali dan evidence terkumpul di VPS, kedua Schedule Trigger WF1 di-Deactivate lalu WF1 di-Publish ulang (Webhook order tetap hidup).
 

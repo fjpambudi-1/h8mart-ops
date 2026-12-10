@@ -12,7 +12,7 @@
         -240
       ],
       "parameters": {
-        "content": "## WF4 · Kompensasi & Refund (`POST /webhook/h8mart-event`)\n**Kebijakan Rule-Based:**\n- `delivery.late`: 10–29 mnt -> Voucher Rp15.000; >=30 mnt -> Voucher Rp30.000 (otomatis, idempotent `voucher:{order_id}`).\n- `order.failed`: Hanya `payment_status = 'captured'`; nominal = `core.orders.total_amount`.\n  - `<= Rp150.000`: Refund otomatis (`approved_by = auto`).\n  - `> Rp150.000`: Approval Tim Finance di grup **H8Mart Tim Finance**.\n- *Catatan Lokal vs VPS*: Selama lokal memakai **Telegram Send Message + Wait node** (resume URL `?keputusan=approve` / `?keputusan=decline`). Di VPS HTTPS ganti dengan node **Telegram Send and Wait for Response** (`Approve Within Chat`).",
+        "content": "## WF4 · Kompensasi & Refund (`POST /webhook/h8mart-event`)\n**Kebijakan Rule-Based:**\n- `delivery.late`: 10–29 mnt -> Voucher Rp15.000; >=30 mnt -> Voucher Rp30.000 (otomatis, idempotent `voucher:{order_id}`).\n- `order.failed`: Hanya `payment_status = 'captured'`; nominal = `core.orders.total_amount`.\n  - `<= Rp150.000`: Refund otomatis (`approved_by = auto`).\n  - `> Rp150.000`: Approval Tim Finance di grup **H8Mart Tim Finance** memakai **Telegram Send and Wait for Response (`Approve Within Chat`)** di VPS HTTPS — tombol Approve/Decline 1 ketukan, pesan berubah menjadi Approved/Declined by.",
         "width": 1680,
         "height": 175,
         "color": 4
@@ -387,9 +387,10 @@
       "type": "n8n-nodes-base.telegram",
       "typeVersion": 1.2,
       "position": [
-        740,
+        820,
         560
       ],
+      "webhookId": "4a5b6c7d-4444-4111-8111-h8martwait04",
       "credentials": {
         "telegramApi": {
           "id": "GANTI-ID-TELEGRAM",
@@ -398,30 +399,22 @@
       },
       "parameters": {
         "resource": "message",
-        "operation": "sendMessage",
+        "operation": "sendAndWait",
         "chatId": "ISI_CHAT_ID_FINANCE",
-        "text": "={{ '💳 <b>Permintaan Approval Refund H8Mart</b>\\n• <b>Order ID:</b> <code>' + $('Tentukan Kebijakan').first().json.order_id + '</code>\\n• <b>Merchant:</b> <code>' + $('Tentukan Kebijakan').first().json.merchant_id + '</code>\\n• <b>Nominal Refund:</b> Rp' + Number($('Tentukan Kebijakan').first().json.amount).toLocaleString('id-ID') + ' (di atas ambang Rp150.000)\\n• <b>Alasan:</b> ' + $('Tentukan Kebijakan').first().json.reason + '\\n\\n<b>Tindakan Tim Finance (Mode Lokal Wait Node):</b>\\n✅ Approve: ' + $execution.resumeUrl + ($execution.resumeUrl.includes('?') ? '&' : '?') + 'keputusan=approve\\n❌ Decline: ' + $execution.resumeUrl + ($execution.resumeUrl.includes('?') ? '&' : '?') + 'keputusan=decline' }}",
-        "additionalFields": {
-          "parse_mode": "HTML",
+        "message": "={{ 'Permintaan Approval Refund H8Mart\\nOrder ID: ' + $('Tentukan Kebijakan').first().json.order_id + '\\nMerchant: ' + $('Tentukan Kebijakan').first().json.merchant_id + '\\nNominal Refund: Rp' + Number($('Tentukan Kebijakan').first().json.amount).toLocaleString('id-ID') + ' (di atas ambang Rp150.000)\\nAlasan: ' + String($('Tentukan Kebijakan').first().json.reason || 'order failed').replace(/[_*]/g, ' ') + '\\n\\nSilakan pilih Approve atau Decline di bawah:' }}",
+        "responseType": "approval",
+        "approvalOptions": {
+          "values": {
+            "approvalType": "double",
+            "approveLabel": "✅ Approve",
+            "disapproveLabel": "❌ Decline"
+          }
+        },
+        "chatApproval": true,
+        "postDecisionBehavior": "showOutcome",
+        "options": {
           "appendAttribution": false
         }
-      }
-    },
-    {
-      "id": "wf4-r-wait",
-      "name": "Menunggu Approval Finance",
-      "type": "n8n-nodes-base.wait",
-      "typeVersion": 1.1,
-      "position": [
-        980,
-        560
-      ],
-      "webhookId": "4a5b6c7d-4444-4111-8111-h8martwait04",
-      "parameters": {
-        "resume": "webhook",
-        "httpMethod": "GET",
-        "responseMode": "onReceived",
-        "options": {}
       }
     },
     {
@@ -799,17 +792,6 @@
       ]
     },
     "Minta Approval Finance": {
-      "main": [
-        [
-          {
-            "node": "Menunggu Approval Finance",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Menunggu Approval Finance": {
       "main": [
         [
           {

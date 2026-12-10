@@ -10,4 +10,4 @@ Result:
 - Workflow did NOT crash with HTTP 500; handled via On Error: Continue (using error output) -> Fallback: AI Gagal.
 - Created open ticket #1 in ops.tickets (via ops_writer credential).
 - Sent HTML escalation notification to Telegram group H8Mart Tim CS.
-- Note: Full 10-case dev set (D01-D10) evaluation can be executed immediately after entering the active instructor OpenAI API key in n8n Credential "H8Mart OpenAI API".
+- Full 10-case dev set (D01-D10), guardrail escalations (tickets #6-#9), and prompt injection tests (D09 & D10 / question-catatan-injeksi.json) are documented in 04-dev-set-10-cases-and-injection.md.

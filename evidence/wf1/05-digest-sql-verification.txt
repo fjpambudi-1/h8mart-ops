@@ -1,0 +1,41 @@
+=== WF1 Jalur C · Digest Harian vs Independent SQL Verification ===
+Date verified: 2026-12-10 (hari_data_terakhir: 2026-12-08)
+
+1. Independent SQL Query on core.orders & core.deliveries:
+WITH target AS (SELECT hari_data_terakhir AS tgl FROM core.data_info LIMIT 1)
+SELECT
+  t.tgl AS hari_data_terakhir,
+  count(o.*) AS total_orders,
+  count(*) FILTER (WHERE o.status = 'delivered') AS delivered,
+  count(*) FILTER (WHERE o.status IN ('cancelled','failed')) AS batal_gagal,
+  round(100.0 * count(*) FILTER (WHERE o.status IN ('cancelled','failed')) / NULLIF(count(o.*),0), 2) AS cancel_rate_pct,
+  count(d.*) FILTER (WHERE d.actual_minutes <= d.promised_minutes) AS sla_on_time,
+  count(d.*) AS sla_total_delivered,
+  round(100.0 * count(d.*) FILTER (WHERE d.actual_minutes <= d.promised_minutes) / NULLIF(count(d.*),0), 2) AS sla_30m_pct
+FROM target t
+LEFT JOIN core.orders o ON o.order_date = t.tgl
+LEFT JOIN core.deliveries d ON d.order_id = o.order_id
+GROUP BY t.tgl;
+
+Output:
+ hari_data_terakhir | total_orders | delivered | batal_gagal | cancel_rate_pct | sla_on_time | sla_total_delivered | sla_30m_pct
+--------------------+--------------+-----------+-------------+-----------------+-------------+---------------------+-------------
+ 2026-12-08         |          162 |       134 |          25 |           15.43 |         111 |                 134 |       82.84
+
+2. Top Cancel Reasons SQL (matches WF2 MCP Client Tool_Alasan_Batal with merchant_id='ALL'):
+SELECT COALESCE(o.cancel_reason,'tidak_tercatat') AS cancel_reason, count(*) AS jumlah
+FROM core.orders o, core.data_info d
+WHERE o.order_date = d.hari_data_terakhir AND o.status IN ('cancelled','failed')
+GROUP BY 1 ORDER BY jumlah DESC, 1;
+
+Output:
+     cancel_reason     | jumlah
+-----------------------+--------
+ kurir_tidak_ada       |      9
+ stok_habis            |      9
+ merchant_menolak      |      3
+ pelanggan_membatalkan |      2
+ pembayaran_gagal      |      2
+
+Result:
+- All KPI numbers (162 orders, 25 cancelled/failed = 15.43% cancel rate, 111/134 = 82.84% SLA 30m) and top cancel reasons match WF1 Jalur C Digest & WF2 MCP Client output exactly.

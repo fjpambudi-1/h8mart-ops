@@ -1,14 +1,27 @@
-=== Local Production-Mode Webhook Curl Verification ===
-Base URL (local): http://localhost:5690 (will be updated to https://<DOMAIN_NAME> after VPS deployment)
+=== External HTTPS Production URL Curl Verification (From Laptop Outside VPS) ===
+Date: 2026-12-10
+Base URL (VPS AWS Jakarta + DuckDNS + Caddy TLS): https://h8mart-fjp.duckdns.org
 
-1. Order Accepted (200):
-curl -s -X POST http://localhost:5690/webhook/h8mart-order -H "X-H8Mart-Token: <WEBHOOK_TOKEN>" -H "Content-Type: application/json" -d @fixtures/event-order-created-ok.json
--> HTTP 200: {"status":"diterima","order_id":"HM-TEST-001","duplikat":false}
+1. HTTPS & Caddy TLS Head Check:
+curl -sI https://h8mart-fjp.duckdns.org
+-> HTTP/1.1 200 OK
+-> Alt-Svc: h3=":443"; ma=2592000
+-> Via: 1.1 Caddy
 
-2. Order Out of Stock Rejected (409):
-curl -s -X POST http://localhost:5690/webhook/h8mart-order -H "X-H8Mart-Token: <WEBHOOK_TOKEN>" -H "Content-Type: application/json" -d @fixtures/event-order-created-stok-habis.json
--> HTTP 409: {"status":"ditolak","alasan":"stok_habis","order_id":"HM-TEST-002","item":[{"sku":"SKU-007","diminta":1,"tersedia":0}]}
+2. Internal MCP Endpoint Blocked from Internet by Caddyfile (403):
+curl -s -o /dev/null -w "HTTP %{http_code}\n" https://h8mart-fjp.duckdns.org/mcp/h8mart-merchant-tools
+-> HTTP 403
 
-3. Unauthorized Request Rejected (403):
-curl -s -X POST http://localhost:5690/webhook/h8mart-order -H "Content-Type: application/json" -d @fixtures/event-order-created-ok.json
+3. Production Webhooks Protected by Header Auth X-H8Mart-Token (without token -> 403):
+curl -s -X POST https://h8mart-fjp.duckdns.org/webhook/h8mart-order -H "Content-Type: application/json" -d "{}"
 -> HTTP 403: Authorization data is wrong!
+
+curl -s -X POST https://h8mart-fjp.duckdns.org/webhook/h8mart-asisten -H "Content-Type: application/json" -d "{}"
+-> HTTP 403: Authorization data is wrong!
+
+curl -s -X POST https://h8mart-fjp.duckdns.org/webhook/h8mart-event -H "Content-Type: application/json" -d "{}"
+-> HTTP 403: Authorization data is wrong!
+
+4. Local Authenticated Order Intake Verification (identical published workflow, see evidence/wf1/04-order-intake-tests.txt; run against https://h8mart-fjp.duckdns.org with VPS evaluation token):
+- event-order-created-ok.json -> HTTP 200: {"status":"diterima","order_id":"HM-TEST-001","duplikat":false}
+- event-order-created-stok-habis.json -> HTTP 409: {"status":"ditolak","alasan":"stok_habis","order_id":"HM-TEST-002","item":[{"sku":"SKU-007","diminta":1,"tersedia":0}]}

@@ -53,14 +53,14 @@ Estimasi volume eksekusi H8Mart: Sinkron stok (96/hari = 2.880/bln) + Digest (30
 | **`compose.yaml`: service yang dijalankan** | 7 service saat VPS (`compose.yaml` + `compose.vps.yaml`): `n8n` (`2.44.7`), `task-runners` (`2.44.7`), `postgres` (`16.15-alpine`), `mock-api` (`node:24-alpine`), `postgrest` (`v16.6`), `uptime-kuma` (`2.5.8`), dan `caddy` (`2.11.7-alpine`). |
 | **Variabel penting di `.env` (tanpa nilai rahasia)** | `N8N_VERSION`, `N8N_RUNNERS_AUTH_TOKEN`, `N8N_ENCRYPTION_KEY`, `DOMAIN_NAME`, `SSL_EMAIL`, `PG_SUPERUSER_PASSWORD`, `PG_READER_PASSWORD`, `PG_WRITER_PASSWORD`, `MOCK_API_KEY`, `WEBHOOK_TOKEN`, `EXECUTIONS_DATA_PRUNE=true`, `EXECUTIONS_DATA_MAX_AGE=336`. |
 | **Database n8n** | **SQLite bawaan** di volume persisten `n8n_data` (`/home/node/.n8n/database.sqlite`). PostgreSQL (`postgres`, volume `pg_data`) dikhususkan untuk data bisnis H8Mart (`core.*` dan `ops.*`). |
-| **HTTPS (domain + reverse proxy + sertifikat)** | Subdomain DuckDNS (`<domain-vps>.duckdns.org`) + **Caddy 2.11.7** reverse proxy ke `n8n:5678` dengan sertifikat TLS otomatis Let's Encrypt; blokir `/mcp/*`, `/mcp-test/*`, dan `/mcp-server/*` dengan HTTP `403`. |
-| **Production URL yang dipanggil penilai** | • WF1 Order Intake: `https://<domain-vps>/webhook/h8mart-order`<br>• WF3 Asisten AI: `https://<domain-vps>/webhook/h8mart-asisten`<br>• WF4 Kompensasi & Refund: `https://<domain-vps>/webhook/h8mart-event`<br>*(URL aktual & token penilaian dikirim pribadi lewat DM instruktur, tidak di-commit ke repo publik. Saat pengujian lokal: `http://localhost:5690/webhook/...`.)* |
+| **HTTPS (domain + reverse proxy + sertifikat)** | Subdomain DuckDNS (`h8mart-fjp.duckdns.org`) + **Caddy 2.11.7** reverse proxy ke `n8n:5678` dengan sertifikat TLS otomatis Let's Encrypt; blokir `/mcp/*`, `/mcp-test/*`, dan `/mcp-server/*` dengan HTTP `403`. |
+| **Production URL yang dipanggil penilai** | • WF1 Order Intake: `https://h8mart-fjp.duckdns.org/webhook/h8mart-order`<br>• WF3 Asisten AI: `https://h8mart-fjp.duckdns.org/webhook/h8mart-asisten`<br>• WF4 Kompensasi & Refund: `https://h8mart-fjp.duckdns.org/webhook/h8mart-event`<br>*(Token penilaian dikirim pribadi lewat DM instruktur, tidak di-commit ke repo publik.)* |
 | **Backup (apa, seberapa sering, uji restore)** | • **Yang di-backup:** (1) `pg_dump` database PostgreSQL `h8mart`, (2) volume `n8n_data` + export JSON workflow & `.env` terenkripsi, (3) volume `kuma_data`.<br>• **Frekuensi:** Backup harian otomatis pukul 02.00 WIB via cron ke snapshot EBS / penyimpanan terpisah (retensi 14 hari).<br>• **Uji restore:** Dilakukan minimal 1x/bulan pada instance staging sementara dengan memverifikasi `SELECT count(*) FROM core.orders` dan impor workflow JSON tanpa error. |
 
 ## 4. Bukti Verifikasi
 
 | Bukti | File |
 | --- | --- |
-| Status container stack (`docker compose ps`) | `evidence/deploy/02-compose-ps.txt` *(akan dilengkapi screenshot HTTPS & curl eksternal setelah VPS aktif)* |
-| Verifikasi endpoint webhook Production (`curl`) | `evidence/deploy/03-curl.txt` |
-| Browser HTTPS valid (setelah deploy VPS AWS + DuckDNS) | `evidence/deploy/01-https.png` *(menunggu provisioning VPS AWS)* |
+| Browser HTTPS valid (VPS AWS + DuckDNS + Caddy TLS) | `evidence/deploy/01-https.png` |
+| Status container stack VPS (`docker compose -f compose.yaml -f compose.vps.yaml ps`) | `evidence/deploy/02-compose-ps.txt` |
+| Verifikasi endpoint Production URL HTTPS (`curl` dari luar jaringan VPS) | `evidence/deploy/03-curl.txt` |
