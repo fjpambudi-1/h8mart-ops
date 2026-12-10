@@ -48,7 +48,7 @@ services:
     restart: unless-stopped
     environment:
       - POSTGRES_USER=h8mart
-      - POSTGRES_PASSWORD=${PG_SUPERUSER_PASSWORD:-h8mart-admin-lab}
+      - POSTGRES_PASSWORD=${PG_SUPERUSER_PASSWORD:-fill me-}
       - POSTGRES_DB=h8mart
       - PG_READER_PASSWORD=${PG_READER_PASSWORD:-mcp-reader-lab}
       - PG_WRITER_PASSWORD=${PG_WRITER_PASSWORD:-ops-writer-lab}
